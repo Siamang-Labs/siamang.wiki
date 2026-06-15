@@ -9,7 +9,7 @@ includes and how to change yours.
 
 | | **Free** | **Plus** | **Pro** | **Corporate** |
 | :--- | :--- | :--- | :--- | :--- |
-| **Price / month** | $0 | $49 | $299 | Custom |
+| **Price / month** | $0 | $25 | $200 | Custom |
 | **How to get it** | Self-serve | Self-serve | Self-serve | Contact sales |
 | **Projects** | 2 | 10 | Unlimited | Unlimited |
 | **Team members** | 2 | 15 | Unlimited | Unlimited |
