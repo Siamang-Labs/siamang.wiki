@@ -97,12 +97,41 @@ def with_weight(self, column: str) -> SurveyData: ...
 ```
 
 Sets the default survey weight column, used by every `weighted=True` statistic
-in [[Analysis]]. Raises `ValueError` if the column is not in the frame.
+in [[Analysis]] and read directly by the declarative tables, charts and models.
+Raises `ValueError` if the column is not in the frame.
 
 ```python
 weighted = data.with_weight("design_weight")
 weighted.analysis.mean("age", weighted=True)
+weighted.report.freq("region")          # N and % are sums of weights
 ```
+
+#### What the weight reaches
+
+A result either uses the weight and says so, or has no standard weighted form
+and says it is unweighted — nothing ignores it in silence. A missing or
+non-numeric weight counts 0.
+
+| Result | With a weight set |
+| :--- | :--- |
+| `report.freq` / `crosstab` / `means` | weighted counts and %; χ² on Kish's effective base (Fisher's exact test counts respondents); means, SD, median weighted (N, the test and the post-hoc pairs are not) |
+| `analysis.correlation` / `report.correlation_matrix` with Pearson | weighted coefficient, p and CI on Kish's effective base; names the weight |
+| `report.banner` / `nps`, `analysis.regression`, TURF | weighted; tests and the NPS error on Kish's effective base |
+| `report.maxdiff` / `conjoint` / `conjoint_shares` | every column weighted, the utilities and part-worths too; base `N respondents (W weighted)` |
+| `analysis.pca` / `reliability` | weighted covariance matrix; `stats["weight"]` |
+| `analysis.proportion_ci` | weighted with `weighted=True`, otherwise says it is not |
+| `analysis.kruskal` / `mannwhitney` / `spearman` / `compare_groups`, `correlation` and `report.correlation_matrix` with Spearman or Kendall, `report.ttest`, `cluster()` | unweighted: `"weight": "unweighted (the weight 'w' is not applied)"` (the tables: `Weight`) |
+| `data.paired` (Wilcoxon, McNemar, Friedman, Cochran's Q), `data.factor` | unweighted: `stats["Weight"]` says the weight is not applied |
+| `data.drivers` (Key drivers) | the weighted correlation matrix gives the betas, R² and the shares; the tests are on Kish's effective base; `stats["Weight"]` |
+| `data.correspondence` (Perceptual map) | each cell a sum of weights; the chi-square test of a crosstab counts respondents and says so |
+| `data.pricing` (Price sensitivity) | every curve, share and demand a share of the weights; N counts respondents |
+| `report.quality` / `themes` | count responses; `stats["Weight"]` says the weight is not applied |
+| `describe_variables()` | counts rows, adds `weighted_n_valid` |
+| `plot.bar`, `plot.heatmap(by=…)`, `plot.heatmap(method="pearson")`, `plot.likert` | weighted counts / percentages / means / coefficients, axis or color bar labeled "Weighted …" or "(weighted)"; the Bar chart's intervals on shares and its letters on Kish's effective base |
+| `plot.trend`, `write_tabbook` (the Tab book) | weighted points and cells — shares of the weights, weighted means, a count as the sum of the weights; the Trend's band and the Tab book's letters on Kish's effective base; the bases count respondents beside the weighted ones; `stats["Weight"]` |
+| `plot.boxplot`, `plot.scatter`, `plot.heatmap()` (Spearman, Kendall) | unweighted; the title's second line says so |
+| `report.descriptives` | mean, SD, median and quartiles weighted beside a `Weighted N` column; `stats` gives Kish's effective N and the design effect; N, Missing, skewness and kurtosis are not weighted |
+| `report.data_check`, `maxdiff.with_scores`, `bands.bands` | count rows (or score each respondent); `stats["Weight"]` says the weight is not applied |
 
 ---
 
@@ -124,6 +153,9 @@ Returns a metadata-only DataFrame — one row per registered variable with `name
 ```python
 def describe_variables(self) -> pd.DataFrame: ...
 ```
+
+On weighted data the table adds `weighted_n_valid` — the sum of the weights of
+the rows that have a value — beside the row counts.
 
 Returns a quick completeness summary — `name`, `label`, `scale`, plus `n`
 (rows), `n_missing` (NaN count), and `n_unique` per variable. Also requires
@@ -180,6 +212,17 @@ for issue in bad.validate():
 
 If no `VariableMap` is attached, `validate` returns a single `MISSING_METADATA`
 warning rather than erroring.
+
+`data.report.data_check()` (the flow's **Data check** node) runs the same
+validation and adds how many rows have each problem and which values, as a
+table — see [[Analysis|Analysis#checking-the-data-datareportdata_check]]:
+
+```python
+bad.report.data_check().to_frame()[["Variable", "Problem", "Rows", "Examples"]]
+#   Variable                              Problem  Rows Examples
+# 0   gender  codes the codebook has no label for     1    5 (1)
+# 1      age        outside the valid range 18–99     1  200 (1)
+```
 
 ---
 

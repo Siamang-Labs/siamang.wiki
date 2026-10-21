@@ -8,7 +8,7 @@ hub — each row links to the wiki page that documents the symbol in depth.
 ```python
 import siamang as sg
 
-sg.__version__        # the installed version (e.g. "0.6.0")
+sg.__version__        # the installed version (e.g. "0.6.5")
 ```
 
 The package is organised into seven layers: **core** (survey definition),
@@ -88,6 +88,15 @@ The dataset object and its derived tables. Documented in
 | `SurveyData` | `from siamang.data import SurveyData` | A frame plus variable metadata; entry point to `.report`, `.plot`, `.analysis`, `.tables`, and `.export`. | [[Working with Data\|Working-with-Data]] |
 | `SurveyTables` | `from siamang.data import SurveyTables` | The `data.tables` accessor (banner and summary tables). | [[Banner Tables\|Banner-Tables]] |
 | `BannerTable` | `from siamang.data import BannerTable` | A cross-break banner table with Excel/CSV export. | [[Banner Tables\|Banner-Tables]] |
+| `inference` | `from siamang.data import inference` | Correlations, t-tests, ANOVA, post-hoc tests, Fisher's exact test and p adjustment on plain arrays. | [[Analysis]] |
+| `paired` | `from siamang.data import paired` | Wilcoxon signed-rank, McNemar, Friedman and Cochran's Q tests for answers from the same respondents. | [[Analysis]] |
+| `factor` | `from siamang.data import factor` | Exploratory factor analysis, with factor scores added to the data. | [[Analysis]] |
+| `descriptives` | `from siamang.data import descriptives` | N, missing, mean, SD, quartiles, skewness and kurtosis of numeric variables. | [[Analysis]] |
+| `bands` | `from siamang.data import bands` | A number cut into a labeled ordinal variable of bands. | [[Analysis]] |
+| `drivers` | `from siamang.data import drivers` | Key drivers: each predictor's share of R² by Johnson's relative weights or the Shapley value. | [[Analysis]] |
+| `correspondence` | `from siamang.data import correspondence` | A perceptual map: correspondence analysis of a crosstab or a brand-image grid. | [[Analysis]] |
+| `pricing` | `from siamang.data import pricing` | Price sensitivity: Van Westendorp (with Newton-Miller-Smith) and Gabor-Granger. | [[Analysis]] |
+| `intervals` | `from siamang.data import intervals` | The intervals behind a chart's error bars: Student's t for a mean, the linearization interval for a weighted one, Wilson's for a share. | [[Reporting Charts\|Reporting-Charts]] |
 
 > `SurveyData` is also re-exported at the top level, so `from siamang import SurveyData`
 > and `from siamang.data import SurveyData` both work.
@@ -104,12 +113,22 @@ Declarative, label-aware tables and charts. Documented in
 | :--- | :--- | :--- | :--- |
 | `FreqTable` | `from siamang import FreqTable` | A frequency distribution with labels and percentages. | [[Reporting Tables\|Reporting-Tables]] |
 | `CrossTable` | `from siamang import CrossTable` | A contingency table with Chi-square / Cramér's V. | [[Reporting Tables\|Reporting-Tables]] |
-| `GroupMeanTable` | `from siamang import GroupMeanTable` | Group means with automatic test selection. | [[Reporting Tables\|Reporting-Tables]] |
-| `BarChart` | `from siamang import BarChart` | A bar chart of counts or grouped means. | [[Reporting Charts\|Reporting-Charts]] |
+| `GroupMeanTable` | `from siamang import GroupMeanTable` | Group means with automatic test selection, or a test and post-hoc comparisons chosen by hand. | [[Reporting Tables\|Reporting-Tables]] |
+| `TTestTable` | `from siamang.reporting.stat_tables import TTestTable` | An independent, paired or one-sample t-test with its descriptives. | [[Analysis]] |
+| `CorrelationMatrixTable` | `from siamang.reporting.stat_tables import CorrelationMatrixTable` | Pearson, Spearman or Kendall correlations of several variables, with marks or per pair. | [[Analysis]] |
+| `PostHocTable` | `from siamang.reporting.stat_tables import PostHocTable` | Tukey, Games-Howell or Dunn pairs after a test of several groups. | [[Analysis]] |
+| `ResultTable` | `from siamang.reporting.result_table import ResultTable` | A computed frame with its statistics as the footer (the paired tests and factor analysis). | [[Analysis]] |
+| `DescriptivesTable` | `from siamang.reporting.summaries import DescriptivesTable` | Descriptive statistics of several variables, per group if asked. | [[Analysis]] |
+| `DataCheckTable` | `from siamang.reporting.summaries import DataCheckTable` | The data checked against its codebook, one row per problem. | [[Analysis]] |
+| `BarChart` | `from siamang import BarChart` | A bar chart of counts, percentages, a crosstab (split) or grouped means. | [[Reporting Charts\|Reporting-Charts]] |
 | `BoxPlot` | `from siamang import BoxPlot` | Distribution comparison by group. | [[Reporting Charts\|Reporting-Charts]] |
 | `HeatMap` | `from siamang import HeatMap` | Group means or a correlation matrix as a heatmap. | [[Reporting Charts\|Reporting-Charts]] |
+| `LikertChart` | `from siamang import LikertChart` | Items on one scale as diverging stacked bars with top-2 / bottom-2. | [[Reporting Charts\|Reporting-Charts]] |
 | `ScatterPlot` | `from siamang import ScatterPlot` | A scatter plot with optional hue. | [[Reporting Charts\|Reporting-Charts]] |
-| `Report` | `from siamang import Report` | A composable document of tables and charts. | [[Report Document\|Report-Document]] |
+| `TrendChart` | `from siamang.reporting.trend import TrendChart` | A measure over waves or dates, one line per group, with each point's base (`data.plot.trend`). | [[Reporting Charts\|Reporting-Charts]] |
+| `result_charts` | `from siamang.reporting import result_charts` | `chart()` draws the chart an analysis's result suits, from the numbers it computed. | [[Reporting Charts\|Reporting-Charts]] |
+| `Report` | `from siamang import Report` | A composable document of tables and charts; `save_tables()` writes its tables to one Excel workbook. | [[Report Document\|Report-Document]] |
+| `tabbook` | `from siamang.reporting.tabbook import write_tabbook` | A tab book: every question crossed by a banner, one Excel sheet each, with the Banner table's letters. | [[Reporting Tables\|Reporting-Tables]] |
 
 These objects are usually produced via the `data.report.*` and `data.plot.*`
 accessors rather than constructed directly.
@@ -123,7 +142,7 @@ Documented in [[Frontend and Theming|Frontend-and-Theming]].
 
 | Symbol | Import | Description | Docs |
 | :--- | :--- | :--- | :--- |
-| `UIConfig` | `from siamang import UIConfig` | The visual design system (~66 fields). | [[Frontend and Theming\|Frontend-and-Theming]] |
+| `UIConfig` | `from siamang import UIConfig` | The visual design system and the runtime's wording (~115 fields). | [[Frontend and Theming\|Frontend-and-Theming]] |
 | `get_preset` | `from siamang import get_preset` | Return a configured `UIConfig` for a named preset. | [[Frontend and Theming\|Frontend-and-Theming]] |
 | `FrontendBuilder` | `from siamang.frontend import FrontendBuilder` | Assembles a `SurveyBundle` from schema + runtime + theme + client. | [[Frontend and Theming\|Frontend-and-Theming]] |
 | `SurveySchema` | `from siamang.frontend import SurveySchema` | Platform-agnostic compiled survey IR. | [[Frontend and Theming\|Frontend-and-Theming]] |

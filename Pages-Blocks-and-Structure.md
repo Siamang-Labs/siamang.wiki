@@ -45,8 +45,8 @@ class Page:
 | `show_if` | `Expression \| str \| None` | `None` | Render the page only when this is true. |
 | `hide_if` | `Expression \| str \| None` | `None` | Hide the page when this is true. |
 | `kind` | `str \| None` | `None` | Page kind (see below); `None` is an ordinary question page. |
-| `body` | `str \| None` | `None` | HTML body for content/terminal pages. |
-| `redirect_url` | `str \| None` | `None` | Target URL for terminal pages that redirect. |
+| `body` | `str \| None` | `None` | HTML shown above the page's questions; on a content page it is the page, on a terminal page the message. See [Page bodies](#page-bodies). |
+| `redirect_url` | `str \| None` | `None` | Target URL for terminal pages that redirect: an `http://` or `https://` address written out (`ValueError` otherwise); `{url:NAME}` / `{answer:x}` may follow the scheme. |
 | `redirect_delay` | `int \| None` | `None` | Seconds before redirecting (runtime default 5). |
 
 ### Properties and methods
@@ -62,13 +62,53 @@ raises `ValueError`.
 | `kind` | Terminal? | Behavior |
 | :--- | :--- | :--- |
 | `None` | no | Ordinary question page (the default). |
-| `"content"` | no | Renders arbitrary HTML (`body`) instead of questions — intro/consent/etc. Stays in the normal Next/Prev flow. |
+| `"content"` | no | A page whose point is its HTML `body` — intro/consent/etc. Stays in the normal Next/Prev flow; questions, if it has any, follow the body. |
 | `"disqualification"` | yes | Terminal screen-out; records the response as screened-out. |
 | `"final"` | yes | Terminal custom thank-you screen (`body`). |
 | `"redirect"` | yes | Terminal screen that redirects to `redirect_url` (e.g. a panel completion URL). |
 
 Terminal pages end the survey when reached — typically gated by `show_if`. Content
 pages remain navigable.
+
+### Page bodies
+
+`body` is **HTML** — `<p>`, `<b>`, `<a href="…">`, `<ul>` — not Markdown. It is shown on
+every kind of page: above the questions on an ordinary page, alone on a content page, as
+the message of a terminal page. The page keeps it as written; the runtime is given what
+`siamang.core.safe_html.sanitize_html` keeps of it:
+
+- **Kept:** text formatting (paragraphs, headings, emphasis, lists, quotes, code,
+  tables, `<details>`, `<font>`…), `class`, `id` and a `style` of layout, color and type;
+  links to `http(s):`, `mailto:` and `tel:` (a link with `target="_blank"` gets
+  `rel="noopener noreferrer"`); pictures from `http(s):` and `data:` PNG, JPEG, GIF,
+  WebP, AVIF and BMP; `<audio>` and `<video>` from `http(s):`; a YouTube or Vimeo
+  player — an `<iframe>` of either (or of a watch page, `youtu.be` or `vimeo.com` link)
+  is rebuilt from the video's id on `www.youtube-nocookie.com/embed/` or
+  `player.vimeo.com/video/`, its start time and player options kept, with the
+  provider's `allow` list and `referrerpolicy="strict-origin-when-cross-origin"`.
+- **Dropped:** whatever runs a script (`<script>`, `on…` attributes, `srcdoc`,
+  `javascript:` and `vbscript:` addresses, inline `<svg>` and `<math>`), any other frame,
+  `<object>`, `<embed>`, forms and their fields (their text stays), `<meta>`, `<base>`,
+  `<link>`, `<style>` (restyle a survey with `UIConfig.custom_css`), CSS that loads
+  something (`url()`) or covers the page (`position: fixed` or `absolute`) — spelled out or in CSS
+  escapes (`u\72l(`), which are reported the same way — an address of any other
+  scheme or whose scheme an answer would supply (`href="{answer:x}"`), and an `id`
+  the runtime uses itself (`SIAMANG_…`, `root`).
+
+A body is at most 1,000,000 characters (`safe_html.MAX_HTML_LENGTH`): `Page`, the
+document schema (`maxLength`) and `sanitize_html_report` refuse a longer one with a
+`ValueError` (a `DocumentError` on load) — show a picture from its `https://` address
+rather than writing it into the body as `data:`. An element with more than 100
+attributes (`MAX_ATTRIBUTES`) is dropped, its text kept; the attributes are counted
+before the parser reads them, so a body built to exhaust the sanitizer's memory
+cannot do so. `sanitize_html_report(body)` returns the HTML kept and what was dropped,
+each with a sentence for the author (each removal once, the first 500 harmless and the first 500 dangerous ones;
+`messages()` gives them as sentences to join); `lint()` reports the parts that would have
+run or changed the page as `BODY_HTML_REMOVED` (see [[Validation and Linting|Validation-and-Linting]]). `{answer:x}` / `{var:x}` / `{label:x}` pipe earlier answers into
+it — and into the page's `title` — on every kind of page, terminal ones included (see
+[[Question Types|Question-Types]]); a piped value is escaped, so an answer can never
+add markup.
+A page's `title` and a question's `text` and `hint` are plain text.
 
 ## Page factory helpers
 
@@ -137,12 +177,21 @@ class Block:
 | :--- | :--- | :--- | :--- |
 | `title` | `str \| None` | `None` | Optional header above the block items. |
 | `items` | `list[Question \| Block]` | `[]` | Questions or nested blocks inside the block. |
-| `randomize` | `bool` | `False` | Shuffle the order of items within the block. |
+| `randomize` | `bool` | `False` | Shuffle the order of items within the block (a nested block moves as one item). |
 | `show_if` | `Expression \| str \| None` | `None` | Show the whole block only when this is true. |
 | `hide_if` | `Expression \| str \| None` | `None` | Hide the whole block when this is true. |
 
 `Block.flatten_questions()` returns the questions inside it, recursing into nested
 blocks.
+
+A block can hold blocks, and in the survey runtime a nested block behaves as
+it reads: its `show_if` / `hide_if` gates every question inside it, on top of
+the conditions of the blocks around it and the question's own, so a hidden
+nested block's questions are not shown, not required and not answered. Its
+`randomize` shuffles its own items; a block around it that shuffles moves it
+as one item, keeping its questions together and in their order. The
+simulator does the same. Only a page's own blocks show their `title` —
+a nested block's title is not displayed.
 
 ```python
 import siamang as sg
@@ -245,6 +294,9 @@ print(len(survey.all_questions()))      # 2 (content/terminal pages hold no ques
 
 > **Single-page surveys.** For a quick one-screen survey you can pass `blocks=[...]`
 > (questions and/or blocks) instead of `pages`; siamang renders them on a single page.
+> When *every* item is a `Block`, the survey runtime shows one page per block
+> instead, titled with the block's title and shown only while the block's
+> `show_if` / `hide_if` allow it; a shuffling block shuffles its page.
 
 ## See also
 

@@ -28,7 +28,7 @@ Extras are declared in `pyproject.toml` and installed with the usual
 
 | Extra | Install | What it adds |
 | :--- | :--- | :--- |
-| `charts` | `pip install "siamang[charts]"` | `matplotlib` + `seaborn` — required for the `data.plot.*` chart accessors (`bar`, `boxplot`, `heatmap`, `scatter`). |
+| `charts` | `pip install "siamang[charts]"` | `matplotlib` + `seaborn` — required for the `data.plot.*` chart accessors (`bar`, `boxplot`, `heatmap`, `likert`, `scatter`). |
 | `gsheets` | `pip install "siamang[gsheets]"` | Google API client libraries for the Google Sheets backend. |
 | `dev` | `pip install "siamang[dev]"` | `ruff`, `mypy`, `pytest`, plus `siamang[charts]` — the full contributor toolchain. |
 
@@ -41,7 +41,7 @@ Extras are declared in `pyproject.toml` and installed with the usual
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `pandas` | ≥ 2.0 | Data model and `SurveyData` backbone |
+| `pandas` | ≥ 2.0, < 3 | Data model and `SurveyData` backbone |
 | `scipy` | ≥ 1.11 | Statistical tests (chi-square, t-test, ANOVA, …) |
 | `openpyxl` | ≥ 3.1 | Excel (`.xlsx`) import/export |
 | `pyreadstat` | ≥ 1.2 | SPSS (`.sav`) and Stata (`.dta`) import/export |
@@ -85,7 +85,7 @@ Clone the repository and install in editable mode with the `dev` extra to get th
 linter, type checker, and test runner:
 
 ```bash
-git clone https://github.com/hanelias/siamang.git
+git clone https://github.com/Siamang-Labs/siamang.git
 cd siamang
 pip install -e ".[dev]"
 ```
@@ -93,7 +93,7 @@ pip install -e ".[dev]"
 You can also install the latest unreleased code straight from Git:
 
 ```bash
-pip install "git+https://github.com/hanelias/siamang.git"
+pip install "git+https://github.com/Siamang-Labs/siamang.git"
 ```
 
 ## Verifying the install
@@ -103,7 +103,7 @@ Confirm the package imports and check the version:
 ```python
 import siamang as sg
 
-print(sg.__version__)        # e.g. "0.6.0"
+print(sg.__version__)        # e.g. "0.6.5"
 print(sg.SingleChoice)        # <class 'siamang.core.question.SingleChoice'>
 ```
 
